@@ -14,6 +14,7 @@ ENV = os.getenv("ENV", "local")  # "local" | "cloud"
 
 # --- API ---
 API_SECRET_KEY = os.getenv("API_SECRET_KEY", "change-me-in-production")
+API_KEY = os.getenv("API_KEY", "dev-secret-key")
 API_HOST = os.getenv("API_HOST", "0.0.0.0")
 API_PORT = int(os.getenv("API_PORT", "8080"))
 

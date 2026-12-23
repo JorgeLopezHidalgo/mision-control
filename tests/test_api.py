@@ -11,11 +11,15 @@ HEARTBEAT_PAYLOAD = {
     "position": {"x": 1.5, "y": -0.3},
 }
 
+TEST_API_KEY = "test-secret-key"
+AUTH = {"X-API-Key": TEST_API_KEY}
+
 
 @pytest.fixture
 def client(tmp_path):
-    """Cada test recibe una BD vacía en un directorio temporal."""
+    """Cada test recibe una BD vacía y una API key de prueba."""
     settings.DB_PATH = str(tmp_path / "test.db")
+    settings.API_KEY = TEST_API_KEY
     with TestClient(app) as c:
         yield c
 
@@ -75,3 +79,29 @@ def test_telemetry_filter_by_robot(client):
 
     rows_otro = client.get("/telemetry?robot_id=otro-robot").json()
     assert len(rows_otro) == 1
+
+
+# ── Tests Nivel 3: Control remoto ─────────────────────────────────
+
+def test_command_requires_auth(client):
+    """Sin API key debe devolver 401."""
+    response = client.post("/command", json={"robot_id": "robot-test", "command": "stop"})
+    assert response.status_code == 401
+
+
+def test_send_command_appears_in_pending(client):
+    """Un comando enviado debe aparecer en /command/pending."""
+    client.post("/command", json={"robot_id": "robot-test", "command": "stop"}, headers=AUTH)
+    pending = client.get("/command/pending?robot_id=robot-test", headers=AUTH).json()
+    assert len(pending) == 1
+    assert pending[0]["command"] == "stop"
+    assert pending[0]["status"] == "pending"
+
+
+def test_ack_removes_from_pending(client):
+    """Después del ack el comando desaparece de los pendientes."""
+    r = client.post("/command", json={"robot_id": "robot-test", "command": "reset"}, headers=AUTH)
+    cmd_id = r.json()["id"]
+    client.post(f"/command/{cmd_id}/ack", headers=AUTH)
+    pending = client.get("/command/pending?robot_id=robot-test", headers=AUTH).json()
+    assert len(pending) == 0
