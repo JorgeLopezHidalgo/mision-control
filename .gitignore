@@ -54,6 +54,9 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
+# Base de datos local
+data/*.db
+
 # Logs
 *.log
 logs/
