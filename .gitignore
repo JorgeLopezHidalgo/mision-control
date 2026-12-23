@@ -26,6 +26,7 @@ ENV/
 # Variables de entorno y secretos
 .env
 .env.*
+!config/.env.example
 *.json.key
 creds.json
 service_account.json
